@@ -72,3 +72,6 @@ else:
 
 for thread in threads:
     thread.join()
+#az inza
+
+print("hiiiiiiiii")
