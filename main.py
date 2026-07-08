@@ -1,6 +1,6 @@
 import socket
 import threading
-
+import ipaddress
 
 
 services = {
@@ -11,6 +11,7 @@ services = {
     53: "DNS",
     80: "HTTP",
     443: "HTTPS",
+    445: "SMB",
     139: "SMB",
     3306: "MYSQL",
     3389: "RDP",
@@ -26,14 +27,14 @@ common_ports = [
 
 def scan_port(ip, port):
     s = socket.socket()
-    s.settimeout(0.5)
+    s.settimeout(1.0)
 
     result = s.connect_ex((ip, port))
 
 
     if result == 0:
         service = services.get(port, "Unknown")
-        print(f"{'OPEN':<6} {port:<5} {service}")
+        print(f"{ip:<15} {'OPEN':<6} {port:<5} {service}")
 
 
     s.close()
@@ -48,30 +49,51 @@ def start_scan_thread(ip, port):
 ip = input("ip: ")
 ports = input("ports: ")
 
+
+ip_list = []
+port_list = []
+
+
+
+if "/" in ip:
+    network = ipaddress.ip_network(ip)
+        
+
+    for host in network.hosts():
+        ip_list.append(str(host))
+        
+
+elif "," in ip:
+    for host in ip.split(","):
+        ip_list.append(host.strip())
+
+else:
+    ip_list.append(ip)
+
+
 threads = []
 
 if ports == "":
     for port in common_ports:
-        start_scan_thread(ip, port)
+        port_list.append(port)
 
 elif "-" in ports:
     start_port, end_port = ports.split("-")
-    for port in range(int(start_port), int(end_port) + 1 ):
-        start_scan_thread(ip, port)
+    for port in range(int(start_port), int(end_port) + 1):
+        port_list.append(port)
 
 elif "," in ports:
-    port_list = ports.split(",")
-    for port in port_list:
-        port = int(port)
-        start_scan_thread(ip, port)
+    for port in ports.split(","):
+        port_list.append(int(port.strip()))
 
 else:
     port = int(ports)
-    start_scan_thread(ip, port)
+    port_list.append(int(ports))
 
+
+for ip in ip_list:
+    for port in port_list:
+        start_scan_thread(ip, port)
 
 for thread in threads:
     thread.join()
-#az inza
-
-print("hiiiiiiiii")
