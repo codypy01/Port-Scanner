@@ -33,11 +33,34 @@ def scan_port(ip, port):
 
 
     if result == 0:
-        service = services.get(port, "Unknown")
-        print(f"{ip:<15} {'OPEN':<6} {port:<5} {service}")
+        banner = banner_grab(ip, port)
+       
 
+        service = services.get(port, "Unknown")
+        print(f"{ip:<15} {'OPEN':<6} {port:<5} {service:<10} {banner}")
 
     s.close()
+
+
+def banner_grab(ip, port):
+    s = socket.socket()
+    s.settimeout(2)
+
+    try:
+        s.connect((ip, port))
+
+        banner = s.recv(1024)
+
+        return banner.decode(errors="ignore").strip()
+
+
+    except Exception:
+        return ""
+
+    finally:
+        s.close()
+
+   
 
 
 def start_scan_thread(ip, port):
