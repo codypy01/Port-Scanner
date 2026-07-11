@@ -1,6 +1,9 @@
 import socket
 import threading
 import ipaddress
+from colorama import Fore, Style, init
+
+init(autoreset=True)
 
 
 services = {
@@ -37,7 +40,8 @@ def scan_port(ip, port):
        
 
         service = services.get(port, "Unknown")
-        print(f"{ip:<15} {'OPEN':<6} {port:<5} {service:<10} {banner}")
+        output = f"{ip:<15}{'OPEN':<6}{port:<5} {service:<10}{Fore.YELLOW}{banner}{Style.RESET_ALL}"
+        print(output)
 
     s.close()
 
@@ -60,7 +64,10 @@ def banner_grab(ip, port):
     finally:
         s.close()
 
-   
+
+def save_result(result):
+    with open("results.txt", "a") as file:
+        file.write(result + "\n")
 
 
 def start_scan_thread(ip, port):
