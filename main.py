@@ -1,6 +1,7 @@
 import socket
 import threading
 import ipaddress
+import argparse
 from colorama import Fore, Style, init
 
 init(autoreset=True)
@@ -28,6 +29,16 @@ common_ports = [
     3389, 8080
 ]
 
+parser = argparse.ArgumentParser()
+
+parser.add_argument("-i", "--ip", required=True, help="Target IP address")
+parser.add_argument("-p", "--ports", default="", help="Target ports")
+parser.add_argument("-o", "--output", help="Save results to file")
+
+args = parser.parse_args()
+
+
+
 def scan_port(ip, port):
     s = socket.socket()
     s.settimeout(1.0)
@@ -42,6 +53,10 @@ def scan_port(ip, port):
         service = services.get(port, "Unknown")
         output = f"{ip:<15}{'OPEN':<6}{port:<5} {service:<10}{Fore.YELLOW}{banner}{Style.RESET_ALL}"
         print(output)
+
+    
+        if output_file:
+            save_result(output, output_file)
 
     s.close()
 
@@ -65,8 +80,8 @@ def banner_grab(ip, port):
         s.close()
 
 
-def save_result(result):
-    with open("results.txt", "a") as file:
+def save_result(result, filename):
+    with open(filename, "a") as file:
         file.write(result + "\n")
 
 
@@ -76,9 +91,9 @@ def start_scan_thread(ip, port):
     threads.append(thread)
 
 
-ip = input("ip: ")
-ports = input("ports: ")
-
+ip = args.ip
+ports = args.ports
+output_file = args.output
 
 ip_list = []
 port_list = []
@@ -86,7 +101,7 @@ port_list = []
 
 
 if "/" in ip:
-    network = ipaddress.ip_network(ip)
+    network = ipaddress.ip_network(ip, strict=False)
         
 
     for host in network.hosts():
@@ -119,6 +134,9 @@ elif "," in ports:
 else:
     port = int(ports)
     port_list.append(int(ports))
+
+print(f"{'IP':<15}{'STATE':<6}{'PORT':<6}{'SERVICE':<12}BANNER")
+print("-" * 80)
 
 
 for ip in ip_list:
