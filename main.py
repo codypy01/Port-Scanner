@@ -34,6 +34,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument("-i", "--ip", required=True, help="Target IP address")
 parser.add_argument("-p", "--ports", default="", help="Target ports")
 parser.add_argument("-o", "--output", help="Save results to file")
+parser.add_argument("--tcp", action="store_true", help="TCP scan")
+parser.add_argument("--udp", action="store_true", help="UDP scan")
 
 args = parser.parse_args()
 
@@ -86,14 +88,52 @@ def save_result(result, filename):
 
 
 def start_scan_thread(ip, port):
-    thread = threading.Thread(target=scan_port, args=(ip, port))
-    thread.start()
-    threads.append(thread)
+    if tcp_scan:
+        thread = threading.Thread(target=scan_tcp, args=(ip, port))
+        thread.start()
+        threads.append(thread)
+    elif udp_scan:
+        thread = threading.Thread(target=scan_udp, args=(ip, port))
+        thread.start()
+        threads.append(thread)
+
+
+def scan_tcp(ip, port):
+    pass
+
+
+def scan_udp(ip, port):
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.settimeout(1)
+    try:
+        s.sendto(b"", (ip, port))
+        s.recvfrom(1024)
+
+        output = f"{ip:<15}{'OPEN':<6}{port:<6} {'UDP':<12}"
+        print(output)
+
+        if output_file:
+            save_result(output, output_file)
+
+    except socket.timeout:
+        pass
+
+    except Exception:
+        pass
+
+    finally:
+        s.close()
 
 
 ip = args.ip
 ports = args.ports
 output_file = args.output
+
+tcp_scan = args.tcp
+udp_scan = args.udp
+
+if not tcp_scan and not udp_scan:
+    tcp_scan = True
 
 ip_list = []
 port_list = []
