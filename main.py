@@ -40,31 +40,8 @@ parser.add_argument("--udp", action="store_true", help="UDP scan")
 args = parser.parse_args()
 
 
-
-def scan_port(ip, port):
-    s = socket.socket()
-    s.settimeout(1.0)
-
-    result = s.connect_ex((ip, port))
-
-
-    if result == 0:
-        banner = banner_grab(ip, port)
-       
-
-        service = services.get(port, "Unknown")
-        output = f"{ip:<15}{'OPEN':<6}{port:<5} {service:<10}{Fore.YELLOW}{banner}{Style.RESET_ALL}"
-        print(output)
-
-    
-        if output_file:
-            save_result(output, output_file)
-
-    s.close()
-
-
 def banner_grab(ip, port):
-    s = socket.socket()
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.settimeout(2)
 
     try:
@@ -99,7 +76,28 @@ def start_scan_thread(ip, port):
 
 
 def scan_tcp(ip, port):
-    pass
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.settimeout(1.0)
+
+    result = s.connect_ex((ip, port))
+
+
+    if result == 0:
+        banner = banner_grab(ip, port)
+       
+
+        service = services.get(port, "Unknown")
+
+        plain_output = f"{ip:<15}{'OPEN':<6}{port:<5} {service:<10}{banner}"
+        console_output = f"{ip:<15}{'OPEN':<6}{port:<5} {service:<10}{Fore.YELLOW}{banner}{Style.RESET_ALL}"
+
+        print(console_output)
+
+        if output_file:
+            save_result(plain_output, output_file)
+
+    s.close()
+
 
 
 def scan_udp(ip, port):
@@ -135,45 +133,52 @@ udp_scan = args.udp
 if not tcp_scan and not udp_scan:
     tcp_scan = True
 
-ip_list = []
-port_list = []
+
+def parse_ip(ip):
+    ip_list = []
+
+    if "/" in ip:
+        network = ipaddress.ip_network(ip, strict=False)
+
+        for host in network.hosts():
+            ip_list.append(str(host))
+
+    elif "," in ip:
+        for host in ip.split(","):
+            ip_list.append(host.strip())
+
+    else:
+        ip_list.append(ip)
+
+    return ip_list
 
 
+def parse_ports(ports):
+    port_list = []
 
-if "/" in ip:
-    network = ipaddress.ip_network(ip, strict=False)
-        
+    if ports == "":
+        port_list.extend(common_ports)
 
-    for host in network.hosts():
-        ip_list.append(str(host))
-        
+    elif "-" in ports:
+        start_port, end_port = ports.split("-")
+        port_list.extend(range(int(start_port), int(end_port) + 1))
 
-elif "," in ip:
-    for host in ip.split(","):
-        ip_list.append(host.strip())
+    elif "," in ports:
+        for port in ports.split(","):
+            port_list.append(int(port.strip()))
 
-else:
-    ip_list.append(ip)
+    else:
+        port_list.append(int(ports))
+
+    return port_list
 
 
 threads = []
 
-if ports == "":
-    for port in common_ports:
-        port_list.append(port)
 
-elif "-" in ports:
-    start_port, end_port = ports.split("-")
-    for port in range(int(start_port), int(end_port) + 1):
-        port_list.append(port)
+ip_list = parse_ip(ip)
+port_list = parse_ports(ports)
 
-elif "," in ports:
-    for port in ports.split(","):
-        port_list.append(int(port.strip()))
-
-else:
-    port = int(ports)
-    port_list.append(int(ports))
 
 print(f"{'IP':<15}{'STATE':<6}{'PORT':<6}{'SERVICE':<12}BANNER")
 print("-" * 80)
